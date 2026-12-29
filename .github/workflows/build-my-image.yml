@@ -1,0 +1,40 @@
+# Builds this fork's Docker image and publishes it to
+# ghcr.io/<owner>/rdt-client:latest on every push to the my-build branch.
+# Lives only on the my-build branch, so it is not part of any pull request upstream.
+name: Build my image
+
+on:
+  push:
+    branches: [my-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/rdt-client:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
